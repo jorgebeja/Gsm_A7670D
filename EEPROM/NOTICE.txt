@@ -1,0 +1,47 @@
+CORRECTIF EEPROM 25LC1024-E/SN + ALERTES - 25 novembre 2026
+============================================================
+
+FICHIERS A REMPLACER (dans les chemins de ton projet MPLAB) :
+- EEPROM.c : adaptation EEPROMWriteArray a la 25LC1024
+- EEPROM.h : constantes 131072 octets / pages 256 octets
+- EEPROM_Custom.c : ecriture de l'etat des alertes si valeur differente
+- Alerte.c : limites de 159 caracteres + zero, indices controles,
+             ecritures si octets differents et adresse sur 32 bits
+
+DETAILS TECHNIQUES
+- EEPROMWriteArray : 24 bits d'adresse (octets 2,1,0) ; chaque WRITE
+  reste dans une seule page physique de 256 octets ; verification
+  immediate des octets ecrits ; la valeur retournee est 1 ou 0.
+- nCount==0 ne produit aucune commande SPI ; controle des adresses
+  0..131071 sans depassement.
+- Alerte_SMS_Write : plus de strcpy dans buffer local de 256 octets,
+  et jamais d'ecriture dans la zone des groupes (dernier octet reserve
+  au caractere de fin de chaine).
+- Alerte_SMS_Read : lecture de 159 octets + zero final ; les lecteurs
+  actuels utilisent des buffers de taille suffisante.
+- Alerte_GroupeAgenda_Read/Write : controle des index 0..9 et alertes.
+- Alerte_Addr est maintenant un DWORD pour les adresses de l'EEPROM.
+- alerte_Write_Etat : filtrage des sauvegardes identiques et controle
+  de l'index.
+
+NON MODIFIES
+- Main.h, plan d'adresses EEPROM, donnnees deja enregistrees
+- Gsm.c, GsmSMS.c, Tick.c, I2C, fonctions HTTP, sequence PEN/RB13
+- EEPROMWriteByte, EEPROMReadByte et protocole SPI existants
+
+ATTENTION
+- Les operations SPI EEPROM restent SYNCHRONES et peuvent retarder
+  le traitement de la boucle principale. Le filtrage reduit la
+  frequence des ecritures inutiles, sans les rendre non bloquantes.
+- Ne pas appeler reset_EEPROM : il efface la configuration existante.
+- Ne pas supprimer ni retablir les fichiers de demarrage GSM stables.
+- Compiler avec Clean / Rebuild All sous MPLAB C30 3.31.
+- Validation sur la carte requise ; pas de compilation materielle ici.
+- Sauvegarder la configuration EEPROM avant installation et tester
+  lecture/ecriture d'une alerte, groupe, etat puis verification apres
+  reboot, avant toute mise en service.
+
+POINT A REVOIR SEPAREMENT
+- L'alerte ALERTE_SYSTEME_INFO construit un SMS pouvant inclure
+  identifiants et cles; a restreindre / retirer avant exploitation.
+- EEPROMWriteArray reste bloquante par conception du pilote actuel.
