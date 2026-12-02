@@ -818,14 +818,16 @@ void Gsm_Notif_SMS_List()
 								// changement zone cired (adresse haute i2c) 1 = 0xF0, 2 = 0xF2 , 3 = 0xF4 , 4 = 0xF6
 								else if(!strcmp(Gsm_SMS_Rx.cmd, "czone") && k == 1)
 								{
-									I2C_AdrH = (atoi(Gsm_SMS_Rx.param)-1)*2 + 0xF0;
-									if(I2C_AdrH != 0xF0 && I2C_AdrH != 0xF2 && I2C_AdrH != 0xF4 && I2C_AdrH != 0xF6)
+									/* 02/12/2026 : valider AVANT de modifier l'adresse I2C active */
+									l = (atoi(Gsm_SMS_Rx.param)-1)*2 + 0xF0;
+									if(l != 0xF0 && l != 0xF2 && l != 0xF4 && l != 0xF6)
 									{
 										sprintf(Gsm_Buffer1, "czone : %s\n\rERR", Gsm_SMS_Rx.param);
 			
 										Gsm_SMS_Prepare_File(Gsm_Buffer1, Gsm_SMS_Rx.tel);						
 										goto gsm_sms_list_end;											
 									}
+									I2C_AdrH = l;
 									config_Write_I2CAdrH();
 									
 									// preparation du sms à envoyer		

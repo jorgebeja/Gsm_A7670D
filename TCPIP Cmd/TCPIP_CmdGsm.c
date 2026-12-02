@@ -420,7 +420,7 @@ if(!strcmp(http_Requete.cmd, "healthUart"))
             (unsigned int)UART_RX_TRIS,
             (unsigned int)RPOR5bits.RP55R,
             (unsigned int)RPINR18bits.U1RXR,
-            (unsigned int)GSM_Debug_UART_RX_Octets);
+            (unsigned long)GSM_Debug_UART_RX_Octets);
 
     return TRUE;
 }

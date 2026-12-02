@@ -279,9 +279,25 @@ void Alerte_SMS_Write(int alerteNum, char *sms)
 *		Sortie		:	NULL
 *                                
 *****************************************************************************/
+/* 02/12/2026 - Ajout borne : copie au plus maxSrc caracteres de src a la
+ * fin de dest, sans jamais depasser taille octets (zero final compris). */
+static void Alerte_Ajouter(char *dest, const char *src, int maxSrc, int taille)
+{
+	int		l;
+
+	l = (int)strlen(dest);
+	while(maxSrc > 0 && *src != '\0' && l < taille - 1)
+	{
+		dest[l++] = *src++;
+		maxSrc--;
+	}
+	dest[l] = '\0';
+}
+
 void Alerte_SMS_Read(int alerteNum, char *sms)
 {
 	char			buffer[180];
+	int				i;
 	
     if(sms == NULL || alerteNum < 0 || alerteNum >= ALERTE_NUM)
         return;
@@ -315,16 +331,28 @@ void Alerte_SMS_Read(int alerteNum, char *sms)
 	}
 	else
 	{
-		sprintf(buffer, "login=%s\n\r", adminConfig.login);
-		sprintf(buffer, "%spassword=%s\n\r", buffer, adminConfig.password);
-		sprintf(buffer, "%s\n\r",buffer);
-		sprintf(buffer, "%smode cryptage=%i\n\r",buffer,ciredCtx.mode);
-		sprintf(buffer, "%sckey1=%s\n\r",buffer,ciredCtx.key[0]);		
-		sprintf(buffer, "%sckey2=%s\n\r",buffer,ciredCtx.key[1]);
-		sprintf(buffer, "%sckey3=%s\n\r",buffer,ciredCtx.key[2]);
-		sprintf(buffer, "%sckey4=%s\n\r",buffer,ciredCtx.key[3]);
-		sprintf(buffer, "%s\n\r",buffer);
-		sprintf(sms, "%sipV4=%i.%i.%i.%i\n\r",buffer, AppConfig.MyIPAddr.v[0], AppConfig.MyIPAddr.v[1], AppConfig.MyIPAddr.v[2], AppConfig.MyIPAddr.v[3]);		
+		/* 02/12/2026 - Construction bornee a ALERTE_SMS_SIZE (taille max d'un
+		 * SMS et taille minimale des buffers appelants). L'ancienne version
+		 * debordait buffer[180] (4 cles de 128 car.) et utilisait
+		 * sprintf(buffer, "%s...", buffer) (source = destination). */
+		sms[0] = '\0';
+		Alerte_Ajouter(sms, "login=", 6, ALERTE_SMS_SIZE);
+		Alerte_Ajouter(sms, adminConfig.login, 16, ALERTE_SMS_SIZE);
+		Alerte_Ajouter(sms, "\n\rpassword=", 12, ALERTE_SMS_SIZE);
+		Alerte_Ajouter(sms, adminConfig.password, 16, ALERTE_SMS_SIZE);
+		Alerte_Ajouter(sms, "\n\r\n\r", 4, ALERTE_SMS_SIZE);
+		sprintf(buffer, "mode cryptage=%i\n\r", ciredCtx.mode);
+		Alerte_Ajouter(sms, buffer, sizeof(buffer), ALERTE_SMS_SIZE);
+		for(i=0 ; i<CIRED_CRYPTE_KEY_NUM ; i++)
+		{
+			sprintf(buffer, "ckey%i=", i+1);
+			Alerte_Ajouter(sms, buffer, sizeof(buffer), ALERTE_SMS_SIZE);
+			Alerte_Ajouter(sms, ciredCtx.key[i], CIRED_CRYPTE_KEY_SIZE, ALERTE_SMS_SIZE);
+			Alerte_Ajouter(sms, "\n\r", 2, ALERTE_SMS_SIZE);
+		}
+		Alerte_Ajouter(sms, "\n\r", 2, ALERTE_SMS_SIZE);
+		sprintf(buffer, "ipV4=%i.%i.%i.%i\n\r", AppConfig.MyIPAddr.v[0], AppConfig.MyIPAddr.v[1], AppConfig.MyIPAddr.v[2], AppConfig.MyIPAddr.v[3]);
+		Alerte_Ajouter(sms, buffer, sizeof(buffer), ALERTE_SMS_SIZE);
 		
 						
 	}

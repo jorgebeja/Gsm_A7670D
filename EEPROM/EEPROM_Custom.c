@@ -12,6 +12,7 @@
 *****************************************************************************/
 
 #include	"Main.h"
+#include	<ctype.h>
 
 double		EEPROM_i;
 
@@ -340,7 +341,8 @@ void config_Read_cKey()
 	{
 		for(i=0 ; i<CIRED_CRYPTE_KEY_SIZE ; i++)
 			ciredCtx.key[j][i] = EEPROMReadByte(EEPROM_CONFIG_CKEY_DEBUT+i+(j*CIRED_CRYPTE_KEY_SIZE));
-		if(!isalnum(ciredCtx.key[j]))
+		/* 02/12/2026 : tester le 1er caractere, pas l'adresse du tableau */
+		if(!isalnum((unsigned char)ciredCtx.key[j][0]))
 		{
 			for(i=0 ; i<CIRED_CRYPTE_KEY_SIZE ; i++)
 				ciredCtx.key[j][i] = 0x00;			

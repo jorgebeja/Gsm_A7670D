@@ -1663,40 +1663,47 @@ void Gsm_Process_Request()
 *		Sortie		:	NULL
 *                                
 *****************************************************************************/
+/* 02/12/2026 - Rotation EN PLACE du buffer (inversions successives).
+ * L'ancienne version copiait dans Buffer[256] sans zero final puis
+ * utilisait strlen(Buffer) : ecriture hors tableau (Uart_Buffer_Rx fait
+ * 5000 octets) et sprintf avec les donnees du modem comme format.
+ * Meme resultat attendu : la partie qui commence par "AT+" est placee
+ * en tete, la partie precedente est remise a la suite. */
+static void Gsm_Buffer_Inverser(char *buf, int debut, int fin)
+{
+	char	c;
+
+	while(debut < fin)
+	{
+		c = buf[debut];
+		buf[debut] = buf[fin];
+		buf[fin] = c;
+		debut++;
+		fin--;
+	}
+}
+
 BOOL Gsm_ErreurBuffer()
 {
-	int		i, j, k;
-	
-	char	Buffer[256];
-	
+	int		i, len;
+	char	*rx;
+	char	*p;
 
-	if(strstr((char*)Uart_Buffer_Rx, "AT+"))
-	{
-		if(strncmp((char*)Uart_Buffer_Rx, "AT+", 3))
-		{
-			for(i=0 ; i<strlen(Uart_Buffer_Rx) ; i++)
-			{
-				if(Uart_Buffer_Rx[i] == 'A' && Uart_Buffer_Rx[i+1] == 'T' && Uart_Buffer_Rx[i+2] == '+')
-					break;
-			}
-			for(j=0 ; j<strlen(Uart_Buffer_Rx)-i ; j++)
-			{
-				Buffer[j] = Uart_Buffer_Rx[j+i];
-			}
-			k = strlen(Buffer);
-			for(j=0 ; j<i ; j++)
-			{
-				Buffer[j+k] = Uart_Buffer_Rx[j];
-			}
-			Buffer[j+k] = 0x00;
-			sprintf(Uart_Buffer_Rx, Buffer);	
-			return TRUE;
-		}
-		else
-			return FALSE;
-	}	
-	else
+	rx = (char*)Uart_Buffer_Rx;
+	p = strstr(rx, "AT+");
+
+	/* pas de "AT+" ou deja en tete : rien a reorganiser */
+	if(p == NULL || p == rx)
 		return FALSE;
+
+	len = (int)strlen(rx);
+	i = (int)(p - rx);
+
+	/* rotation a gauche de i caracteres, sans buffer intermediaire */
+	Gsm_Buffer_Inverser(rx, 0, i - 1);
+	Gsm_Buffer_Inverser(rx, i, len - 1);
+	Gsm_Buffer_Inverser(rx, 0, len - 1);
+	return TRUE;
 }
 
 /*****************************************************************************
